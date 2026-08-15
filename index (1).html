@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUPRAMC — Premium Survival Reimagined</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;900&family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#07060a;
+  --panel:#0f0d11;
+  --panel-2:#161217;
+  --line:rgba(242,232,224,0.08);
+  --ink:#f4eee6;
+  --ink-dim:#a89e97;
+  --ink-faint:#6d635f;
+  --red:#b91c1c;
+  --red-bright:#e8291d;
+  --red-glow:#ff3b2f;
+  --red-deep:#3a0606;
+  --font-display:'Unbounded',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-pixel:'Press Start 2P',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--void);
+  color:var(--ink);
+  font-family:var(--font-body);
+  overflow-x:hidden;
+  cursor:none;
+}
+::selection{background:var(--red);color:#fff;}
+a{color:inherit;text-decoration:none;}
+img{max-width:100%;display:block;}
+::-webkit-scrollbar{width:10px;}
+::-webkit-scrollbar-track{background:var(--void);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--red-deep),var(--red));border-radius:0;}
+
+/* ===== NOISE / GRAIN ===== */
+.grain{
+  position:fixed;inset:0;pointer-events:none;z-index:998;opacity:.045;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ===== CUSTOM CURSOR / SPLASH ===== */
+#cursor-dot{position:fixed;width:6px;height:6px;background:var(--red-glow);border-radius:50%;pointer-events:none;z-index:999;transform:translate(-50%,-50%);box-shadow:0 0 8px 2px var(--red-glow);}
+#cursor-ring{position:fixed;width:34px;height:34px;border:1px solid rgba(232,41,29,.55);border-radius:50%;pointer-events:none;z-index:999;transform:translate(-50%,-50%);transition:width .25s,height .25s,border-color .25s,background .25s;}
+#cursor-ring.hover{width:64px;height:64px;background:rgba(232,41,29,.08);border-color:var(--red-glow);}
+#splash-canvas{position:fixed;inset:0;pointer-events:none;z-index:997;}
+
+/* ===== PRELOADER ===== */
+#preloader{
+  position:fixed;inset:0;background:var(--void);z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  transition:transform 1s cubic-bezier(.76,0,.24,1), opacity .8s ease;
+}
+#preloader.done{transform:translateY(-100%);opacity:0;pointer-events:none;}
+.pre-mark{font-family:var(--font-display);font-weight:900;font-size:clamp(28px,6vw,54px);letter-spacing:.08em;color:var(--ink);position:relative;}
+.pre-mark span{color:var(--red-bright);}
+.pre-bar{width:min(320px,60vw);height:3px;background:var(--panel-2);position:relative;overflow:hidden;}
+.pre-bar i{position:absolute;inset:0;background:linear-gradient(90deg,var(--red-deep),var(--red-bright));transform:scaleX(0);transform-origin:left;animation:loadbar 1.6s cubic-bezier(.65,0,.35,1) forwards;}
+@keyframes loadbar{to{transform:scaleX(1);}}
+.pre-tag{font-family:var(--font-pixel);font-size:8px;letter-spacing:.15em;color:var(--ink-faint);text-transform:uppercase;}
+
+/* ===== ENTRANCE REVEAL ===== */
+#curtain-l,#curtain-r{position:fixed;top:0;bottom:0;width:50%;background:var(--void);z-index:9998;transition:transform 1.1s cubic-bezier(.76,0,.24,1);}
+#curtain-l{left:0;transform-origin:left;}
+#curtain-r{right:0;transform-origin:right;}
+body.revealed #curtain-l{transform:translateX(-100%);}
+body.revealed #curtain-r{transform:translateX(100%);}
+
+/* ===== IP TOP BAR ===== */
+#ip-bar{
+  position:fixed;top:0;left:0;right:0;z-index:600;height:38px;
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  background:linear-gradient(90deg,var(--red-deep),#1a0303 50%,var(--red-deep));
+  border-bottom:1px solid rgba(232,41,29,.4);
+  font-family:var(--font-pixel);font-size:9px;letter-spacing:.08em;
+}
+#ip-bar .ip-dot{width:6px;height:6px;background:var(--red-glow);border-radius:50%;box-shadow:0 0 8px var(--red-glow);animation:pulse 1.8s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+#ip-bar span.ip-label{color:var(--ink-faint);}
+#ip-bar span.ip-value{color:#fff;font-weight:400;}
+#ip-bar button{
+  font-family:var(--font-pixel);font-size:8px;background:transparent;border:1px solid rgba(232,41,29,.6);
+  color:var(--ink);padding:5px 10px;cursor:none;letter-spacing:.06em;
+}
+#ip-bar button:hover{background:var(--red-bright);border-color:var(--red-bright);}
+@media (max-width:640px){ #ip-bar{font-size:8px;gap:8px;padding:0 10px;} #ip-bar .ip-label{display:none;} }
+
+/* ===== NAV ===== */
+header{
+  position:fixed;top:38px;left:0;right:0;z-index:500;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px clamp(20px,4vw,56px);
+  transition:background .4s ease, border-color .4s ease, padding .4s ease, top .3s ease;
+  border-bottom:1px solid transparent;
+}
+header.scrolled{background:rgba(7,6,10,.82);backdrop-filter:blur(14px);border-color:var(--line);padding:14px clamp(20px,4vw,56px);}
+.logo{font-family:var(--font-display);font-weight:900;font-size:20px;letter-spacing:.06em;display:flex;align-items:center;gap:8px;}
+.logo i{width:9px;height:9px;background:var(--red-bright);display:inline-block;box-shadow:0 0 10px var(--red-glow);}
+nav.desknav{display:flex;gap:clamp(10px,2vw,30px);}
+nav.desknav a{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim);position:relative;padding:4px 0;}
+nav.desknav a::after{content:"";position:absolute;left:0;bottom:0;width:0;height:1px;background:var(--red-bright);transition:width .3s ease;}
+nav.desknav a:hover{color:var(--ink);}
+nav.desknav a:hover::after{width:100%;}
+.nav-cta{font-family:var(--font-pixel);font-size:9px;padding:12px 18px;background:var(--red);color:#fff;letter-spacing:.06em;border:1px solid var(--red-bright);position:relative;overflow:hidden;}
+.nav-cta:hover{background:var(--red-bright);}
+.burger{display:none;flex-direction:column;gap:5px;cursor:pointer;z-index:600;}
+.burger span{width:24px;height:2px;background:var(--ink);}
+
+/* ===== HERO ===== */
+.hero{
+  position:relative;min-height:100vh;display:flex;align-items:center;
+  padding:158px clamp(20px,4vw,56px) 60px;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 60% at 78% 30%, rgba(185,28,28,.16), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 10% 90%, rgba(185,28,28,.08), transparent 60%),
+    var(--void);
+}
+.hero-bg::after{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 60% 60% at 50% 40%, black, transparent 75%);
+  opacity:.5;
+}
+.hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;width:100%;max-width:1360px;margin:0 auto;}
+.hero-grid.hero-solo{grid-template-columns:1fr;max-width:900px;text-align:left;}
+.hero-solo .hero-stats{justify-content:flex-start;}
+.eyebrow{font-family:var(--font-pixel);font-size:9px;letter-spacing:.18em;color:var(--red-bright);text-transform:uppercase;margin-bottom:22px;display:flex;align-items:center;gap:10px;}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--red-bright);}
+.hero h1{font-family:var(--font-display);font-weight:900;font-size:clamp(46px,6.6vw,96px);line-height:.98;letter-spacing:-.01em;}
+.hero h1 .r{color:var(--red-bright);text-shadow:0 0 40px rgba(232,41,29,.35);}
+.hero p.lede{margin-top:24px;font-size:17px;line-height:1.7;color:var(--ink-dim);max-width:520px;}
+.hero-actions{margin-top:38px;display:flex;gap:16px;flex-wrap:wrap;}
+.btn{
+  font-family:var(--font-body);font-weight:700;font-size:14px;padding:16px 30px;
+  display:inline-flex;align-items:center;gap:10px;position:relative;letter-spacing:.01em;
+  border:1px solid var(--line);transition:transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, background .3s;
+}
+.btn-primary{background:var(--red);border-color:var(--red-bright);color:#fff;}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 14px 30px -10px rgba(232,41,29,.55);}
+.btn-ghost{color:var(--ink);}
+.btn-ghost:hover{border-color:var(--red-bright);transform:translateY(-3px);}
+.hero-stats{display:flex;gap:34px;margin-top:56px;}
+.hero-stats div{border-left:1px solid var(--line);padding-left:14px;}
+.hero-stats b{display:block;font-family:var(--font-display);font-size:26px;font-weight:700;}
+.hero-stats span{font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;}
+
+/* 3D character stage */
+/* 3D character removed */
+
+.scroll-cue{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.scroll-cue .line{width:1px;height:46px;background:linear-gradient(var(--red-bright),transparent);animation:scrolldown 1.8s infinite;}
+@keyframes scrolldown{0%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}50.1%{transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+.scroll-cue span{font-family:var(--font-pixel);font-size:8px;color:var(--ink-faint);letter-spacing:.15em;}
+
+/* ===== SECTION SHELL ===== */
+section{position:relative;padding:150px clamp(20px,4vw,56px);}
+.section-inner{max-width:1360px;margin:0 auto;position:relative;z-index:2;}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:64px;flex-wrap:wrap;}
+.section-head h2{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,4.2vw,58px);line-height:1.02;}
+.section-head h2 .r{color:var(--red-bright);}
+.section-head p{max-width:420px;color:var(--ink-dim);font-size:15px;line-height:1.7;}
+.reveal{opacity:0;transform:translateY(46px);filter:blur(6px);transition:opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1), filter .9s ease;}
+.reveal.in{opacity:1;transform:translateY(0);filter:blur(0);}
+.divider{height:1px;background:var(--line);position:relative;overflow:hidden;margin:0 clamp(20px,4vw,56px);}
+.divider i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red-bright);transition:width 1.2s cubic-bezier(.2,.7,.2,1);}
+.divider.in i{width:100%;}
+
+/* ===== CURVED MARQUEE ===== */
+.curved-loop{position:relative;height:150px;overflow:hidden;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.curved-loop svg{width:100%;height:100%;}
+.curved-loop text{font-family:var(--font-display);font-weight:800;fill:transparent;stroke:var(--ink);stroke-width:.6;font-size:46px;letter-spacing:2px;}
+.curved-loop text.fill-r{fill:var(--red-bright);stroke:var(--red-bright);}
+
+/* ===== ABOUT ===== */
+.about-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:center;}
+.about-visual{position:relative;aspect-ratio:4/5;border:1px solid var(--line);background:var(--panel);overflow:hidden;}
+.about-visual .av-eyebrow{position:absolute;top:0;}
+.about-visual::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(232,41,29,.05) 0 2px,transparent 2px 22px);pointer-events:none;}
+.about-visual-content{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:36px;}
+.about-visual-content .av-eyebrow{font-family:var(--font-pixel);font-size:9px;color:var(--red-bright);letter-spacing:.15em;}
+.about-visual-content .av-big{font-family:var(--font-display);font-weight:900;font-size:clamp(36px,5vw,56px);line-height:.95;color:var(--ink);text-shadow:0 0 60px rgba(232,41,29,.35);}
+.about-visual-content .av-stats{display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line);padding-top:22px;}
+.about-visual-content .av-stats div{display:flex;justify-content:space-between;align-items:baseline;}
+.about-visual-content .av-stats b{font-family:var(--font-display);font-size:20px;color:var(--red-bright);}
+.about-visual-content .av-stats span{font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.06em;}
+.about-copy p{color:var(--ink-dim);font-size:16px;line-height:1.85;margin-bottom:22px;}
+.about-copy p b{color:var(--ink);font-weight:600;}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin-top:40px;border:1px solid var(--line);}
+.pillar{background:var(--void);padding:26px 20px;}
+.pillar .num{font-family:var(--font-pixel);font-size:9px;color:var(--red-bright);margin-bottom:14px;display:block;}
+.pillar h4{font-family:var(--font-display);font-size:15px;margin-bottom:8px;}
+.pillar p{font-size:13px;color:var(--ink-faint);line-height:1.6;}
+
+/* ===== TILT CARDS (Store / Ranks / Crates) ===== */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;}
+.tilt-card{
+  position:relative;background:var(--panel);border:1px solid var(--line);padding:34px 28px;
+  transform-style:preserve-3d;transition:transform .25s ease-out, border-color .3s;
+  will-change:transform;overflow:hidden;
+}
+.tilt-card::before{
+  content:"";position:absolute;inset:-2px;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%), rgba(232,41,29,.28), transparent 60%);
+  opacity:0;transition:opacity .35s ease;pointer-events:none;
+}
+.tilt-card:hover::before{opacity:1;}
+.tilt-card:hover{border-color:rgba(232,41,29,.45);}
+.card-tag{font-family:var(--font-pixel);font-size:8px;color:var(--red-bright);letter-spacing:.12em;margin-bottom:18px;display:inline-block;}
+.tilt-card h3{font-family:var(--font-display);font-size:22px;font-weight:700;margin-bottom:10px;}
+.tilt-card .price{font-family:var(--font-display);font-size:30px;font-weight:800;color:var(--ink);margin:18px 0 6px;}
+.tilt-card .price small{font-size:12px;color:var(--ink-faint);font-family:var(--font-body);font-weight:500;}
+.tilt-card ul{margin:18px 0 26px;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;}
+.tilt-card li{font-size:13.5px;color:var(--ink-dim);display:flex;gap:10px;align-items:flex-start;}
+.tilt-card li::before{content:"";width:5px;height:5px;background:var(--red-bright);margin-top:6px;flex-shrink:0;}
+.buy-btn{
+  width:100%;text-align:center;padding:14px;background:transparent;border:1px solid var(--red);
+  font-weight:700;font-size:13px;letter-spacing:.02em;transition:background .3s,color .3s;cursor:none;
+}
+.buy-btn:hover{background:var(--red);color:#fff;}
+.tilt-card.featured{border-color:var(--red-bright);background:linear-gradient(160deg,rgba(185,28,28,.14),var(--panel) 55%);}
+.tilt-card.featured .card-tag{color:#fff;background:var(--red);padding:5px 9px;}
+
+/* ===== DOME GALLERY (Crate Keys) ===== */
+.dome-wrap{position:relative;height:560px;perspective:1400px;overflow:hidden;}
+.dome-stage{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  transform-style:preserve-3d;cursor:none;
+}
+.dome-item{
+  position:absolute;width:190px;height:250px;left:50%;top:50%;margin:-125px 0 0 -95px;
+  background:var(--panel);border:1px solid var(--line);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:18px;
+  transition:border-color .3s, box-shadow .3s;
+  backface-visibility:hidden;
+}
+.dome-item:hover{border-color:var(--red-bright);box-shadow:0 0 40px -8px rgba(232,41,29,.5);}
+.dome-item .key-graphic{margin-bottom:14px;filter:drop-shadow(0 0 10px rgba(232,41,29,.35));transition:transform .35s ease;}
+.dome-item:hover .key-graphic{transform:rotate(-14deg) scale(1.08);}
+.dome-item h5{font-family:var(--font-display);font-size:16px;margin-bottom:4px;}
+.dome-item span{font-size:11px;color:var(--ink-faint);display:block;}
+.dome-item .key-tier{font-family:var(--font-pixel);font-size:8px;letter-spacing:.1em;margin-top:8px;}
+.dome-item.key-featured{border-color:rgba(232,41,29,.4);background:linear-gradient(165deg,rgba(185,28,28,.16),var(--panel) 60%);}
+.dome-item.key-featured::after{content:"FEATURED";position:absolute;top:14px;right:14px;font-family:var(--font-pixel);font-size:7px;letter-spacing:.08em;color:#fff;background:var(--red);padding:4px 6px;}
+.dome-hint{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-family:var(--font-pixel);font-size:8px;color:var(--ink-faint);letter-spacing:.12em;}
+
+/* ===== EARN MONEY (guides) ===== */
+.guide-list{display:flex;flex-direction:column;border-top:1px solid var(--line);}
+.guide-row{
+  display:grid;grid-template-columns:80px 1fr 1fr;gap:30px;padding:36px 0;border-bottom:1px solid var(--line);
+  align-items:flex-start;transition:padding-left .35s ease, background .35s ease;
+}
+.guide-row:hover{padding-left:14px;background:rgba(232,41,29,.04);}
+.guide-row .g-num{font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--red-deep);-webkit-text-stroke:1px var(--red-bright);color:transparent;}
+.guide-row h4{font-family:var(--font-display);font-size:19px;margin-bottom:10px;}
+.guide-row p{font-size:14px;color:var(--ink-dim);line-height:1.75;}
+.guide-row .g-yield{font-size:12px;color:var(--red-bright);font-weight:700;margin-top:12px;letter-spacing:.03em;text-transform:uppercase;}
+
+/* ===== SERVER INFO ===== */
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);}
+.info-cell{background:var(--void);padding:32px 26px;}
+.info-cell span{font-family:var(--font-pixel);font-size:8px;color:var(--ink-faint);letter-spacing:.1em;display:block;margin-bottom:14px;}
+.info-cell b{font-family:var(--font-display);font-size:19px;display:block;}
+.ip-box{
+  margin-top:40px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  padding:26px 30px;border:1px solid var(--red);background:linear-gradient(160deg,rgba(185,28,28,.1),transparent);
+}
+.ip-box .ip{font-family:var(--font-display);font-size:clamp(18px,2.4vw,26px);font-weight:800;letter-spacing:.03em;}
+.copy-btn{font-family:var(--font-pixel);font-size:9px;padding:12px 18px;border:1px solid var(--red-bright);background:transparent;color:var(--ink);cursor:none;}
+.copy-btn:hover{background:var(--red-bright);}
+
+/* ===== FAQ ===== */
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{
+  padding:26px 0;display:flex;justify-content:space-between;align-items:center;cursor:none;gap:20px;
+}
+.faq-q h4{font-family:var(--font-display);font-size:17px;font-weight:600;}
+.faq-q .plus{width:20px;height:20px;position:relative;flex-shrink:0;}
+.faq-q .plus::before,.faq-q .plus::after{content:"";position:absolute;background:var(--red-bright);transition:transform .35s ease;}
+.faq-q .plus::before{width:100%;height:1px;top:50%;left:0;}
+.faq-q .plus::after{height:100%;width:1px;left:50%;top:0;}
+.faq-item.open .plus::after{transform:rotate(90deg);}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.2,.7,.2,1);}
+.faq-a p{padding-bottom:26px;color:var(--ink-dim);font-size:14.5px;line-height:1.8;max-width:640px;}
+
+/* ===== DISCORD / FOOTER CTA ===== */
+.discord-cta{
+  position:relative;padding:110px clamp(20px,4vw,56px);text-align:center;overflow:hidden;
+  background:radial-gradient(ellipse 60% 80% at 50% 100%,rgba(185,28,28,.22),transparent 65%),var(--panel);
+  border-top:1px solid var(--line);
+}
+.discord-cta h2{font-family:var(--font-display);font-weight:900;font-size:clamp(30px,5vw,64px);margin-bottom:22px;}
+.discord-cta p{color:var(--ink-dim);max-width:520px;margin:0 auto 40px;font-size:15px;line-height:1.7;}
+footer{padding:50px clamp(20px,4vw,56px) 34px;border-top:1px solid var(--line);}
+.foot-grid{max-width:1360px;margin:0 auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px;align-items:center;}
+.foot-links{display:flex;gap:26px;flex-wrap:wrap;}
+.foot-links a{font-size:12.5px;color:var(--ink-faint);}
+.foot-links a:hover{color:var(--red-bright);}
+.foot-small{font-size:11.5px;color:var(--ink-faint);}
+
+/* ===== PIXEL TRANSITION OVERLAY ===== */
+#pixel-transition{position:fixed;inset:0;z-index:9500;pointer-events:none;display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(9,1fr);}
+#pixel-transition div{background:var(--red-deep);transform:scale(0);}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr;}
+  .about-grid{grid-template-columns:1fr;}
+  .info-grid{grid-template-columns:repeat(2,1fr);}
+  nav.desknav{display:none;}
+  .burger{display:flex;}
+}
+@media (max-width:640px){
+  .guide-row{grid-template-columns:1fr;gap:10px;}
+  .pillars{grid-template-columns:1fr;}
+  .info-grid{grid-template-columns:1fr;}
+  section{padding:100px 18px;}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+<canvas id="splash-canvas"></canvas>
+
+<div id="ip-bar">
+  <span class="ip-dot"></span>
+  <span class="ip-label">SERVER IP</span>
+  <span class="ip-value" id="ip-bar-text">star.foflare.com:1234</span>
+  <button id="ip-bar-copy">COPY</button>
+</div>
+
+<div id="preloader">
+  <div class="pre-mark">SUPRA<span>MC</span></div>
+  <div class="pre-bar"><i></i></div>
+  <div class="pre-tag">LOADING WORLD DATA</div>
+</div>
+<div id="curtain-l"></div>
+<div id="curtain-r"></div>
+<div id="pixel-transition"></div>
+
+<!-- ===== HEADER ===== -->
+<header id="site-header">
+  <a href="#home" class="logo"><i></i>SUPRA<span style="color:var(--red-bright)">MC</span></a>
+  <nav class="desknav">
+    <a href="#home">Home</a>
+    <a href="#about">About</a>
+    <a href="#store">Store</a>
+    <a href="#ranks">Ranks</a>
+    <a href="#crates">Crate Keys</a>
+    <a href="#earn">Earn Money</a>
+    <a href="#server">Server Info</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="nav-cta">JOIN DISCORD</a>
+  <div class="burger" id="burger"><span></span><span></span><span></span></div>
+</header>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-grid hero-solo">
+    <div class="reveal in" style="transition-delay:.1s">
+      <div class="eyebrow">Season III — Now Live</div>
+      <h1>PLAY<br>BEYOND<br>THE <span class="r">BLOCK</span></h1>
+      <p class="lede">SUPRAMC is a premium Minecraft survival network built for players who want economy depth, real progression and a world that rewards time invested — not wallets.</p>
+      <div class="hero-actions">
+        <a href="#store" class="btn btn-primary">Enter The Store</a>
+        <a href="#server" class="btn btn-ghost">Server Info</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>4.2K+</b><span>Players Joined</span></div>
+        <div><b>99.9%</b><span>Uptime</span></div>
+        <div><b>1.20+</b><span>Java &amp; Bedrock</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue"><div class="line"></div><span>SCROLL</span></div>
+</section>
+
+<!-- ===== CURVED MARQUEE 1 ===== -->
+<div class="curved-loop">
+  <svg viewBox="0 0 1400 150" preserveAspectRatio="xMidYMid slice">
+    <defs><path id="curve1" d="M -100 90 Q 700 -40 1500 90" /></defs>
+    <text><textPath href="#curve1" id="curve1-text">SUPRAMC ✦ SURVIVAL REBUILT ✦ SUPRAMC ✦ SURVIVAL REBUILT ✦ SUPRAMC ✦ SURVIVAL REBUILT ✦ </textPath></text>
+  </svg>
+</div>
+
+<!-- ===== ABOUT ===== -->
+<section id="about">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>The Network<br>Built <span class="r">Different</span></h2>
+      <p>Not another cookie-cutter server. SUPRAMC is engineered around a fair economy, custom mechanics, and a world that stays worth exploring past week one.</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-visual reveal">
+        <div class="about-visual-content">
+          <span class="av-eyebrow">EST. SEASON I</span>
+          <span class="av-big">SUPRA<br>MC</span>
+          <div class="av-stats">
+            <div><b>12+</b><span>Custom Plugins</span></div>
+            <div><b>24/7</b><span>Live Support</span></div>
+            <div><b>₹0</b><span>Pay-To-Win</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="about-copy reveal" style="transition-delay:.1s">
+        <p><b>SUPRAMC</b> started as a small survival world and grew into a full network — because players kept asking for more than another P2W grind. We built custom plugins, a real player-driven economy, and events that actually change the map.</p>
+        <p>Every rank, every crate, every earn-money system on this site is <b>balanced by hand</b>. Nothing here is designed to make grinding feel pointless — it's designed to make progression feel earned.</p>
+        <div class="pillars">
+          <div class="pillar"><span>01</span><h4>Fair Economy</h4><p>No pay-to-dominate. Ranks add convenience, not raw power.</p></div>
+          <div class="pillar"><span>02</span><h4>Custom Build</h4><p>Hand-built plugins for farms, trading, crates and land claims.</p></div>
+          <div class="pillar"><span>03</span><h4>Active Staff</h4><p>Real moderation, real events, real support — every day.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ===== STORE ===== -->
+<section id="store">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>Support The <span class="r">Server</span></h2>
+      <p>All purchases are handled manually through Discord — no card details ever touch our website. Pick a rank, tap buy, and our team arranges payment with you directly.</p>
+    </div>
+    <div class="card-grid">
+      <div class="tilt-card reveal">
+        <span class="card-tag">Tier I</span>
+        <h3>VIP</h3>
+        <div class="price">₹29 <small>lifetime</small></div>
+        <ul>
+          <li>Exclusive VIP Kit — every 24h</li>
+          <li>1x VIP Key on purchase</li>
+          <li>4 Homes</li>
+          <li>VIP chat tag + colored name</li>
+        </ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+      <div class="tilt-card reveal" style="transition-delay:.06s">
+        <span class="card-tag">Tier II</span>
+        <h3>Amethyst</h3>
+        <div class="price">₹49 <small>lifetime</small></div>
+        <ul>
+          <li>Exclusive Amethyst Kit — every 18h</li>
+          <li>2x Amethyst Key on purchase</li>
+          <li>7 Homes + /fly in claim</li>
+          <li>Amethyst chat tag + purple particles</li>
+        </ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+      <div class="tilt-card featured reveal" style="transition-delay:.12s">
+        <span class="card-tag">Most Popular</span>
+        <h3>God</h3>
+        <div class="price">₹149 <small>lifetime</small></div>
+        <ul>
+          <li>Exclusive God Kit — every 12h</li>
+          <li>2x God Key on purchase</li>
+          <li>10 Homes + /fly anywhere</li>
+          <li>God chat tag + golden particle trail</li>
+          <li>Priority queue access</li>
+        </ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+      <div class="tilt-card featured reveal" style="transition-delay:.18s">
+        <span class="card-tag">Top Rank</span>
+        <h3>Kratos</h3>
+        <div class="price">₹59 <small>lifetime</small></div>
+        <ul>
+          <li>Exclusive Kratos Kit — every 8h</li>
+          <li>3x Kratos Key on purchase</li>
+          <li>Unlimited homes + /fly anywhere</li>
+          <li>Kratos chat tag + red lightning particles</li>
+          <li>Highest queue priority</li>
+        </ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RANKS ===== -->
+<section id="ranks" style="background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>Choose Your <span class="r">Rank</span></h2>
+      <p>Ranks unlock convenience and cosmetics — never combat power or economy shortcuts that break server balance.</p>
+    </div>
+    <div class="card-grid">
+      <div class="tilt-card reveal">
+        <span class="card-tag">Tier I</span>
+        <h3>VIP</h3>
+        <div class="price">₹29 <small>lifetime</small></div>
+        <ul><li>Exclusive VIP Kit — every 24h</li><li>1x VIP Key on purchase</li><li>4 Homes</li><li>VIP chat tag + colored name</li></ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+      <div class="tilt-card reveal" style="transition-delay:.06s">
+        <span class="card-tag">Tier II</span>
+        <h3>Amethyst</h3>
+        <div class="price">₹49 <small>lifetime</small></div>
+        <ul><li>Exclusive Amethyst Kit — every 18h</li><li>2x Amethyst Key on purchase</li><li>7 Homes + /fly in claim</li><li>Amethyst chat tag + purple particles</li></ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+      <div class="tilt-card featured reveal" style="transition-delay:.12s">
+        <span class="card-tag">Tier III</span>
+        <h3>God</h3>
+        <div class="price">₹149 <small>lifetime</small></div>
+        <ul><li>Exclusive God Kit — every 12h</li><li>2x God Key on purchase</li><li>10 Homes + /fly anywhere</li><li>God chat tag + golden particle trail</li><li>Priority queue access</li></ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+      <div class="tilt-card featured reveal" style="transition-delay:.18s">
+        <span class="card-tag">Tier IV — Top Rank</span>
+        <h3>Kratos</h3>
+        <div class="price">₹99 <small>lifetime</small></div>
+        <ul><li>Exclusive Kratos Kit — every 8h</li><li>3x Kratos Key on purchase</li><li>Unlimited homes + /fly anywhere</li><li>Kratos chat tag + red lightning particles</li><li>Highest queue priority</li><li>1x Legendary crate key monthly</li></ul>
+        <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="buy-btn">Buy via Discord</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CRATE KEYS — DOME GALLERY ===== -->
+<section id="crates">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>Crate <span class="r">Keys</span></h2>
+      <p>Drag or move your cursor across the gallery below — keys are arranged in a curved 3D wall you can rotate through.</p>
+    </div>
+    <div class="dome-wrap reveal">
+      <div class="dome-stage" id="dome-stage"></div>
+      <div class="dome-hint">← DRAG TO ROTATE →</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CURVED MARQUEE 2 ===== -->
+<div class="curved-loop">
+  <svg viewBox="0 0 1400 150" preserveAspectRatio="xMidYMid slice">
+    <defs><path id="curve2" d="M -100 60 Q 700 190 1500 60" /></defs>
+    <text class="fill-r"><textPath href="#curve2" id="curve2-text">GRIND · TRADE · EARN · CLAIM LAND · GRIND · TRADE · EARN · CLAIM LAND · </textPath></text>
+  </svg>
+</div>
+
+<!-- ===== HOW TO EARN MONEY ===== -->
+<section id="earn">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>How To Earn <span class="r">Money</span></h2>
+      <p>SUPRAMC's economy rewards genuine grinding. Here's how top players build their balance from nothing.</p>
+    </div>
+    <div class="guide-list">
+      <div class="guide-row reveal">
+        <div class="g-num">01</div>
+        <div><h4>Large-Scale Sugar Cane Farms</h4><p>Build an automated sugar cane farm using observer/piston layouts and hopper collection. A single 9x9 flush-style farm can produce thousands of cane per hour with zero manual harvesting.</p></div>
+        <div><p class="g-yield">Yield: ~800–1,500 coins/hour, fully AFK</p><p style="margin-top:8px;">Sell directly at /warp market or bulk-sell to the shop for a steady passive income while you're offline.</p></div>
+      </div>
+      <div class="guide-row reveal">
+        <div class="g-num">02</div>
+        <div><h4>Crop & Livestock Farming</h4><p>Wheat, carrot and potato farms scale fast with bonemeal and villager breeders. Combine with an automatic animal farm (cow/chicken) for a steady stream of raw food and leather.</p></div>
+        <div><p class="g-yield">Yield: Best for early-game capital</p><p style="margin-top:8px;">Stack multiple crop types to sell into whichever market price is peaking that week.</p></div>
+      </div>
+      <div class="guide-row reveal">
+        <div class="g-num">03</div>
+        <div><h4>Villager Trading Halls</h4><p>Build a trading hall with librarians, clerics and armorers locked to their best trades. Enchanted books, emeralds and potions resell for high value to other players and the shop.</p></div>
+        <div><p class="g-yield">Yield: High margin, low time cost</p><p style="margin-top:8px;">A single maxed librarian can pay for itself within a couple of trading sessions.</p></div>
+      </div>
+      <div class="guide-row reveal">
+        <div class="g-num">04</div>
+        <div><h4>Selling Rare Items &amp; Loot</h4><p>Dungeon loot, rare ores and enchanted gear hold real value on the player market. Stockpile from mining/exploring and sell in bulk when demand spikes.</p></div>
+        <div><p class="g-yield">Yield: Highest per-item value</p><p style="margin-top:8px;">Keep an eye on /ah and the Discord trade channel for the best going rates.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SERVER INFO ===== -->
+<section id="server" style="background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>Server <span class="r">Information</span></h2>
+      <p>Everything you need to connect and start playing today.</p>
+    </div>
+    <div class="info-grid reveal">
+      <div class="info-cell"><span>VERSION</span><b>1.20.x — 1.21.x</b></div>
+      <div class="info-cell"><span>PLATFORM</span><b>Java &amp; Bedrock</b></div>
+      <div class="info-cell"><span>GAMEMODE</span><b>Survival Economy</b></div>
+      <div class="info-cell"><span>REGION</span><b>EU / NA Servers</b></div>
+    </div>
+    <div class="ip-box reveal">
+      <div><div style="font-family:var(--font-pixel);font-size:8px;color:var(--ink-faint);margin-bottom:8px;letter-spacing:.1em;">SERVER ADDRESS</div><div class="ip" id="ip-text">star.foflare.com:1234</div></div>
+      <button class="copy-btn" id="copy-ip">COPY IP</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section id="faq">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <h2>Frequently <span class="r">Asked</span></h2>
+      <p>Still have questions after this? Our Discord team responds fast.</p>
+    </div>
+    <div class="faq-list reveal">
+      <div class="faq-item">
+        <div class="faq-q"><h4>Is SUPRAMC pay-to-win?</h4><div class="plus"></div></div>
+        <div class="faq-a"><p>No. Ranks and crate keys give convenience and cosmetics — extra homes, kits, and particle effects — but never gear, stat boosts, or anything that beats a grinding player in raw progression.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><h4>How do I pay for something in the store?</h4><div class="plus"></div></div>
+        <div class="faq-a"><p>We don't process card payments on this site. Every Buy button sends you to our Discord, where our team arranges payment with you directly and delivers your purchase in-game.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><h4>Can I play on Bedrock Edition?</h4><div class="plus"></div></div>
+        <div class="faq-a"><p>Yes — SUPRAMC supports both Java and Bedrock through cross-play, using the same address listed in the Server Information section.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><h4>Is there a whitelist or application?</h4><div class="plus"></div></div>
+        <div class="faq-a"><p>No whitelist. The server is open — just connect using the IP above and you'll spawn straight into the world.</p></div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q"><h4>How often are crates and events updated?</h4><div class="plus"></div></div>
+        <div class="faq-a"><p>New crate rotations and seasonal events run monthly, announced first in Discord so you never miss a limited-time key or reward.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DISCORD CTA ===== -->
+<section class="discord-cta" id="discord">
+  <div class="eyebrow" style="justify-content:center;">Join The Community</div>
+  <h2>Every Purchase.<br>Every Update.<br><span class="r" style="color:var(--red-bright)">One Discord.</span></h2>
+  <p>Payments, support, trading, events and server announcements all run through our Discord. It's the fastest way to reach the SUPRAMC team.</p>
+  <a href="https://discord.gg/7b2FqZ5bc" target="_blank" class="btn btn-primary" style="font-size:15px;padding:18px 36px;">Join discord.gg/7b2FqZ5bc</a>
+</section>
+
+<footer>
+  <div class="foot-grid">
+    <a href="#home" class="logo">SUPRA<span style="color:var(--red-bright)">MC</span></a>
+    <div class="foot-links">
+      <a href="#about">About</a><a href="#store">Store</a><a href="#ranks">Ranks</a>
+      <a href="#crates">Crate Keys</a><a href="#earn">Earn Money</a><a href="#server">Server</a>
+      <a href="#faq">FAQ</a><a href="https://discord.gg/7b2FqZ5bc" target="_blank">Discord</a>
+    </div>
+    <div class="foot-small">© 2026 SUPRAMC. Not affiliated with Mojang or Microsoft.</div>
+  </div>
+</footer>
+
+<script>
+/* ================= PRELOADER + ENTRANCE ================= */
+window.addEventListener('load', () => {
+  setTimeout(()=>{
+    document.getElementById('preloader').classList.add('done');
+    document.body.classList.add('revealed');
+  }, 1500);
+});
+
+/* ================= CUSTOM CURSOR ================= */
+const dot = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my;
+window.addEventListener('mousemove', e=>{
+  mx=e.clientX; my=e.clientY;
+  dot.style.left=mx+'px'; dot.style.top=my+'px';
+  spawnSplash(mx,my);
+});
+document.querySelectorAll('a,button,.tilt-card,.dome-item,.faq-q').forEach(el=>{
+  el.addEventListener('mouseenter',()=>ring.classList.add('hover'));
+  el.addEventListener('mouseleave',()=>ring.classList.remove('hover'));
+});
+(function ringLoop(){
+  rx += (mx-rx)*0.18; ry += (my-ry)*0.18;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(ringLoop);
+})();
+
+/* ================= SPLASH CURSOR (fluid trail) ================= */
+const sc = document.getElementById('splash-canvas');
+const sctx = sc.getContext('2d');
+function resizeSplash(){ sc.width=innerWidth; sc.height=innerHeight; }
+resizeSplash(); window.addEventListener('resize',resizeSplash);
+let particles=[];
+function spawnSplash(x,y){
+  for(let i=0;i<2;i++){
+    particles.push({
+      x,y,
+      vx:(Math.random()-0.5)*2.2,
+      vy:(Math.random()-0.5)*2.2,
+      r:Math.random()*14+6,
+      life:1,
+      hue: Math.random()>0.3 ? '232,41,29' : '255,255,255'
+    });
+  }
+  if(particles.length>140) particles.splice(0,particles.length-140);
+}
+function splashLoop(){
+  sctx.clearRect(0,0,sc.width,sc.height);
+  sctx.globalCompositeOperation='lighter';
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.life-=0.028; p.r*=0.985;
+    if(p.life>0){
+      const g = sctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+      g.addColorStop(0, `rgba(${p.hue},${p.life*0.35})`);
+      g.addColorStop(1, `rgba(${p.hue},0)`);
+      sctx.fillStyle=g;
+      sctx.beginPath(); sctx.arc(p.x,p.y,p.r,0,Math.PI*2); sctx.fill();
+    }
+  });
+  particles = particles.filter(p=>p.life>0);
+  requestAnimationFrame(splashLoop);
+}
+splashLoop();
+
+/* ================= HEADER SCROLL STATE ================= */
+const header = document.getElementById('site-header');
+window.addEventListener('scroll', ()=>{
+  header.classList.toggle('scrolled', window.scrollY>40);
+});
+
+/* ================= MOBILE NAV ================= */
+document.getElementById('burger').addEventListener('click', ()=>{
+  const nav=document.querySelector('nav.desknav');
+  nav.style.display = nav.style.display==='flex' ? 'none' : 'flex';
+  nav.style.cssText += 'display:flex;position:fixed;top:70px;right:20px;flex-direction:column;background:rgba(15,13,17,.97);padding:22px 28px;border:1px solid var(--line);gap:16px;z-index:501;';
+});
+
+/* ================= SCROLL REVEAL ================= */
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+},{threshold:0.15});
+document.querySelectorAll('.reveal, .divider').forEach(el=>io.observe(el));
+
+/* ================= PIXEL SECTION TRANSITION ================= */
+const pixOverlay = document.getElementById('pixel-transition');
+for(let i=0;i<16*9;i++){ const d=document.createElement('div'); pixOverlay.appendChild(d); }
+function pixelBurst(){
+  const cells=[...pixOverlay.children];
+  cells.forEach((c,i)=>{
+    const delay = Math.random()*250;
+    c.style.transition='transform .35s ease';
+    setTimeout(()=>{ c.style.transform='scale(1)'; setTimeout(()=>{ c.style.transform='scale(0)'; },140); }, delay);
+  });
+}
+document.querySelectorAll('nav.desknav a, .logo').forEach(a=>{
+  a.addEventListener('click', ()=> pixelBurst());
+});
+
+/* ================= FAQ ACCORDION ================= */
+document.querySelectorAll('.faq-item').forEach(item=>{
+  const q=item.querySelector('.faq-q'); const a=item.querySelector('.faq-a');
+  q.addEventListener('click', ()=>{
+    const isOpen=item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(o=>{o.classList.remove('open'); o.querySelector('.faq-a').style.maxHeight=null;});
+    if(!isOpen){ item.classList.add('open'); a.style.maxHeight=a.scrollHeight+'px'; }
+  });
+});
+
+/* ================= COPY IP ================= */
+document.getElementById('copy-ip').addEventListener('click', function(){
+  navigator.clipboard.writeText(document.getElementById('ip-text').textContent);
+  this.textContent='COPIED!';
+  setTimeout(()=>this.textContent='COPY IP',1600);
+});
+document.getElementById('ip-bar-copy').addEventListener('click', function(){
+  navigator.clipboard.writeText(document.getElementById('ip-bar-text').textContent);
+  this.textContent='COPIED';
+  setTimeout(()=>this.textContent='COPY',1600);
+});
+
+/* ================= TILT CARDS ================= */
+document.querySelectorAll('.tilt-card').forEach(card=>{
+  card.addEventListener('mousemove', e=>{
+    const r=card.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+    card.style.transform=`perspective(700px) rotateX(${(0.5-py)*8}deg) rotateY(${(px-0.5)*8}deg) translateY(-4px)`;
+    card.style.setProperty('--mx', (px*100)+'%');
+    card.style.setProperty('--my', (py*100)+'%');
+  });
+  card.addEventListener('mouseleave', ()=>{ card.style.transform='perspective(700px) rotateX(0) rotateY(0) translateY(0)'; });
+});
+
+/* ================= CURVED LOOP MARQUEE ================= */
+function animateCurve(id, path, speed){
+  const el = document.getElementById(id);
+  let offset=0;
+  function step(){
+    offset -= speed;
+    el.setAttribute('startOffset', offset+'px');
+    requestAnimationFrame(step);
+  }
+  step();
+}
+animateCurve('curve1-text', 'curve1', 0.55);
+animateCurve('curve2-text', 'curve2', 0.4);
+
+/* ================= DOME GALLERY (Crate Keys) ================= */
+const crateData = [
+  {name:'VIP Key', desc:'Opens the VIP Crate', tier:'VIP', c1:'#8a8f98', c2:'#3a3d42'},
+  {name:'Amethyst Key', desc:'Opens the Amethyst Crate', tier:'AMETHYST', c1:'#a15ff0', c2:'#4a1f7a'},
+  {name:'Gold Key', desc:'Opens the Gold Crate', tier:'GOLD', c1:'#ffd25c', c2:'#8a5a00', featured:true},
+  {name:'God Key', desc:'Opens the God Crate', tier:'GOD', c1:'#ff5a3c', c2:'#7a0f0f', featured:true},
+  {name:'Kratos Key', desc:'Opens the Kratos Crate', tier:'KRATOS', c1:'#ff3b2f', c2:'#1a0000', featured:true},
+  {name:'Vote Key', desc:'Earned by voting daily', tier:'FREE', c1:'#cfcfcf', c2:'#54534f'},
+  {name:'Seasonal Key', desc:'Limited-time only', tier:'EVENT', c1:'#5ce0d8', c2:'#0f5a56'},
+  {name:'Legendary Key', desc:'Top-tier exclusive loot', tier:'LEGENDARY', c1:'#ff9a3c', c2:'#5a1a00'},
+];
+function keySVG(c){
+  const id = 'kg'+Math.random().toString(36).slice(2,9);
+  return `<svg class="key-svg" viewBox="0 0 60 60" width="46" height="46">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${c.c1}"/><stop offset="1" stop-color="${c.c2}"/>
+    </linearGradient></defs>
+    <circle cx="20" cy="20" r="13" fill="none" stroke="url(#${id})" stroke-width="6"/>
+    <rect x="27" y="27" width="7" height="26" fill="url(#${id})" transform="rotate(45 30.5 40)"/>
+    <rect x="40" y="40" width="9" height="6" fill="url(#${id})" transform="rotate(45 44.5 43)"/>
+    <rect x="46" y="34" width="9" height="6" fill="url(#${id})" transform="rotate(45 50.5 37)"/>
+  </svg>`;
+}
+const domeStage = document.getElementById('dome-stage');
+const domeCount = crateData.length;
+const domeRadius = 420;
+let domeRotation = 0;
+crateData.forEach((c,i)=>{
+  const angle = (360/domeCount)*i;
+  const el = document.createElement('div');
+  el.className='dome-item'+(c.featured?' key-featured':'');
+  el.style.setProperty('--angle', angle+'deg');
+  el.innerHTML = `<div class="key-graphic">${keySVG(c)}</div><h5>${c.name}</h5><span>${c.desc}</span><span class="key-tier" style="color:${c.c1}">${c.tier}</span>`;
+  domeStage.appendChild(el);
+});
+function layoutDome(){
+  [...domeStage.children].forEach((el,i)=>{
+    const angle = (360/domeCount)*i + domeRotation;
+    const rad = angle*Math.PI/180;
+    el.style.transform = `translate3d(${Math.sin(rad)*domeRadius}px, 0, ${Math.cos(rad)*domeRadius - domeRadius}px) rotateY(${-angle}deg)`;
+    el.style.zIndex = Math.round(Math.cos(rad)*100);
+    el.style.opacity = 0.35 + 0.65*((Math.cos(rad)+1)/2);
+  });
+}
+layoutDome();
+let domeDragging=false, domeStartX=0, domeStartRot=0;
+domeStage.addEventListener('mousedown', e=>{ domeDragging=true; domeStartX=e.clientX; domeStartRot=domeRotation; });
+window.addEventListener('mouseup', ()=>domeDragging=false);
+window.addEventListener('mousemove', e=>{
+  if(domeDragging){ domeRotation = domeStartRot + (e.clientX-domeStartX)*0.25; layoutDome(); }
+});
+domeStage.addEventListener('touchstart', e=>{ domeDragging=true; domeStartX=e.touches[0].clientX; domeStartRot=domeRotation; });
+window.addEventListener('touchend', ()=>domeDragging=false);
+window.addEventListener('touchmove', e=>{
+  if(domeDragging){ domeRotation = domeStartRot + (e.touches[0].clientX-domeStartX)*0.25; layoutDome(); }
+});
+(function autoDome(){
+  if(!domeDragging) domeRotation += 0.05;
+  layoutDome();
+  requestAnimationFrame(autoDome);
+})();
+
+</script>
+</body>
+</html>
